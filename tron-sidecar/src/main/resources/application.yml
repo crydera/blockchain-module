@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: tron-sidecar
+  datasource:
+    url: ${TRON_DB_URL:jdbc:postgresql://localhost:5467/tron_sidecar}
+    username: ${TRON_DB_USER:tron}
+    password: ${TRON_DB_PASSWORD:tron}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9094}
+    consumer:
+      group-id: tron-sidecar
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    listener:
+      ack-mode: manual
+
+server:
+  port: ${SIDECAR_PORT:8089}
+
+grpc:
+  server:
+    port: ${SIDECAR_GRPC_PORT:50051}
+    address: 0.0.0.0
+
+tron:
+  commands-topic: sidecar.commands.tron
+  events-topic: sidecar.events.tron
+  outbox:
+    interval-ms: 1000
+    batch-size: 100
+  poll:
+
+    interval-ms: ${TRON_POLL_INTERVAL_MS:6000}
+
+    min-confirmations: ${TRON_MIN_CONFIRMATIONS:3}
+  tron-grid:
+
+    base-url: ${TRON_GRID_URL:https://nile.trongrid.io}
+    api-key: ${TRON_GRID_API_KEY:341e14b0-72c7-45d1-acdd-bd615a683f05}
+
+  usdt-contract: ${TRON_USDT_CONTRACT:TXYZopYRdj2D9XRtbG411XZZ3kM5VkAeBf}
+  withdrawal:
+    fee-limit-sun: ${TRON_WITHDRAWAL_FEE_LIMIT_SUN:100000000}
+    usdt-decimals: ${TRON_USDT_DECIMALS:6}
+  client:
+    connect-timeout: 30000
+    read-timeout: 30000
+    write-timeout: 30000
+
+trc20:
+
+  simulator:
+    enabled: ${TRC20_SIMULATOR_ENABLED:false}
+    detect-after-seconds: 8
+    confirm-after-seconds: 8
+    interval-ms: 3000
+    initial-delay-ms: 5000
+  real-poller:
+    enabled: ${TRC20_REAL_POLLER_ENABLED:true}
+  address-deriver:
+    real: ${TRC20_REAL_ADDRESS_DERIVER:true}
+
+logging:
+  level:
+    com.crydera.sidecar: DEBUG
+    net.devh.boot.grpc: INFO
